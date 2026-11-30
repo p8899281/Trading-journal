@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1220">
+<title>TradeLog — Monthly Journal</title>
+<style>
+:root{--bg:#0b1220;--panel:#121c2e;--panel2:#17243a;--line:#26364f;--text:#edf3fb;--muted:#91a2ba;--green:#22c55e;--red:#ef4444;--blue:#60a5fa;--yellow:#fbbf24}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#09111e,#101d31);color:var(--text);font:15px/1.5 Inter,system-ui,Arial,sans-serif}
+.wrap{max-width:1400px;margin:auto;padding:24px}.top{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:22px}
+.brand{font-size:27px;font-weight:800;letter-spacing:-.8px}.brand span{color:var(--green)}.sub{color:var(--muted);font-size:13px}
+.actions{display:flex;gap:9px;flex-wrap:wrap}button,.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:650}button.primary{background:var(--green);color:#06210f;border-color:var(--green)}button.danger{color:#fecaca;border-color:#7f1d1d}button:hover{filter:brightness(1.12)}
+.notice{background:#172a40;border:1px solid #284967;color:#c8d9ee;border-radius:12px;padding:11px 14px;margin-bottom:18px;font-size:13px}
+.controls{display:flex;gap:12px;align-items:end;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);padding:16px;border-radius:15px;margin-bottom:18px}
+label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}input,select,textarea{background:#0b1525;color:var(--text);border:1px solid var(--line);padding:10px;border-radius:9px;outline:none;width:100%;min-width:0}input:focus,select:focus,textarea:focus{border-color:var(--blue)}
+.field{min-width:145px;flex:1}.capitalbox{min-width:180px}.capitalbox input{font-size:19px;font-weight:750}
+.capital-hero{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.hero{background:linear-gradient(135deg,#14243a,#102033);border:1px solid var(--line);padding:18px;border-radius:15px}
+.hero .label{font-size:12px;color:var(--muted)}.hero .value{font-size:clamp(23px,3vw,34px);font-weight:850;margin-top:5px;letter-spacing:-.7px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;min-width:0}
+.metric-title{color:var(--muted);font-size:12px}.metric{font-size:23px;font-weight:800;margin-top:4px}.positive{color:var(--green)!important}.negative{color:var(--red)!important}.neutral{color:var(--text)}
+.section{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px;margin-bottom:18px}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.section h2{font-size:17px;margin:0}
+.formgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px}.formgrid .wide{grid-column:span 2}.form-actions{display:flex;gap:9px;align-items:end}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:11px}table{width:100%;border-collapse:collapse;min-width:1000px;font-size:13px}th,td{padding:11px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}th{background:#17243a;color:#aebed2;font-size:11px;text-transform:uppercase;letter-spacing:.5px;position:sticky;top:0}tr:last-child td{border-bottom:0}tbody tr:hover{background:#17243a}.tag{padding:3px 8px;border-radius:20px;font-size:11px;font-weight:750}.win{background:#123c2a;color:#86efac}.loss{background:#481c25;color:#fca5a5}.be{background:#3a3218;color:#fde68a}.smallbtn{padding:5px 8px;font-size:11px}
+.charts{display:grid;grid-template-columns:1.5fr 1fr;gap:12px}.chartbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;min-width:0}.chartbox h3{font-size:14px;margin:0 0 12px}.chartbox canvas{width:100%;height:230px;display:block}
+.empty{text-align:center;color:var(--muted);padding:24px}.footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 0 28px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}}
+@media(max-width:560px){.wrap{padding:13px}.capital-hero{grid-template-columns:1fr}.grid{gap:8px}.card{padding:12px}.metric{font-size:20px}.formgrid{grid-template-columns:1fr}.formgrid .wide{grid-column:span 1}.controls{padding:12px}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><div><div class="brand">Trade<span>Log</span></div><div class="sub">Your monthly trading journal · Simple, private, browser-based</div></div>
+<div class="actions"><button id="exportBtn">Export CSV</button><button id="backupBtn">Backup JSON</button><button id="importBtn">Restore backup</button><input id="importFile" type="file" accept=".json" hidden></div></header>
+<div class="notice">Educational journal for <b>paper trading / practice tracking</b>. Your entries are saved in this browser on this device. Clearing browser data or changing device/browser can erase them—download a backup regularly.</div>
+<section class="controls">
+<div class="field"><label>MONTH</label><input type="month" id="month"></div>
+<div class="field capitalbox"><label>STARTING CAPITAL (₹)</label><input type="number" id="starting" min="0" step="0.01" value="10000"></div>
+<div class="field"><label>MONTH NOTE (OPTIONAL)</label><input id="monthNote" placeholder="e.g. Focus on patience"></div>
+<div><button class="primary" id="saveSettings">Save month settings</button></div>
+</section>
+<section class="capital-hero">
+<div class="hero"><div class="label">STARTING CAPITAL</div><div class="value" id="heroStart">₹10,000.00</div></div>
+<div class="hero"><div class="label">CURRENT CAPITAL</div><div class="value" id="heroCurrent">₹10,000.00</div></div>
+<div class="hero"><div class="label">NET PROFIT / LOSS</div><div class="value" id="heroNet">₹0.00</div></div>
+</section>
+<section class="grid" id="metrics">
+<div class="card"><div class="metric-title">Total trades</div><div class="metric" id="mTrades">0</div></div>
+<div class="card"><div class="metric-title">Win rate</div><div class="metric" id="mWinRate">0.00%</div></div>
+<div class="card"><div class="metric-title">Wins / Losses</div><div class="metric" id="mWL">0 / 0</div></div>
+<div class="card"><div class="metric-title">Profit factor</div><div class="metric" id="mPF">—</div></div>
+<div class="card"><div class="metric-title">Gross profit</div><div class="metric positive" id="mGP">₹0.00</div></div>
+<div class="card"><div class="metric-title">Gross loss</div><div class="metric negative" id="mGL">₹0.00</div></div>
+<div class="card"><div class="metric-title">Total charges</div><div class="metric" id="mCharges">₹0.00</div></div>
+<div class="card"><div class="metric-title">Average P/L per trade</div><div class="metric" id="mAvg">₹0.00</div></div>
+<div class="card"><div class="metric-title">Best trade</div><div class="metric positive" id="mBest">₹0.00</div></div>
+<div class="card"><div class="metric-title">Worst trade</div><div class="metric negative" id="mWorst">₹0.00</div></div>
+<div class="card"><div class="metric-title">Return</div><div class="metric" id="mReturn">0.00%</div></div>
+<div class="card"><div class="metric-title">Breakeven trades</div><div class="metric" id="mBE">0</div></div>
+</section>
+<section class="section">
+<div class="section-head"><h2 id="formTitle">Add a trade</h2><span class="sub">Enter one completed practice trade</span></div>
+<form id="tradeForm" class="formgrid">
+<input type="hidden" id="editId">
+<div><label>Date</label><input type="date" id="date" required></div>
+<div><label>Symbol</label><input id="symbol" placeholder="e.g. SBIN" required></div>
+<div><label>Side</label><select id="side"><option>LONG</option><option>SHORT</option></select></div>
+<div><label>Setup</label><input id="setup" placeholder="Liquidity sweep, etc."></div>
+<div><label>Entry price</label><input type="number" id="entry" min="0" step="any" required></div>
+<div><label>Exit price</label><input type="number" id="exit" min="0" step="any" required></div>
+<div><label>Quantity</label><input type="number" id="qty" min="0.000001" step="any" required></div>
+<div><label>Charges (₹)</label><input type="number" id="charges" min="0" step="any" value="0"></div>
+<div class="wide"><label>Notes / lesson</label><input id="notes" placeholder="What went well? What can improve?"></div>
+<div class="form-actions"><button class="primary" type="submit" id="submitTrade">Add trade</button><button type="button" id="cancelEdit" hidden>Cancel edit</button></div>
+</form>
+</section>
+<section class="charts">
+<div class="chartbox"><h3>Capital curve</h3><canvas id="capitalChart"></canvas></div>
+<div class="chartbox"><h3>Win / Loss / Breakeven</h3><canvas id="resultChart"></canvas></div>
+<div class="chartbox"><h3>Net P/L by trade</h3><canvas id="pnlChart"></canvas></div>
+<div class="chartbox"><h3>Monthly summary</h3><div id="summary" class="sub" style="line-height:2.2"></div></div>
+</section>
+<section class="section" style="margin-top:18px">
+<div class="section-head"><h2>Trade history</h2><span class="sub" id="tradeCount">0 records</span></div>
+<div class="table-wrap"><table><thead><tr><th>Date</th><th>Symbol</th><th>Side</th><th>Entry</th><th>Exit</th><th>Qty</th><th>Gross P/L</th><th>Charges</th><th>Net P/L</th><th>Result</th><th>Action</th></tr></thead><tbody id="tradeRows"><tr><td colspan="11" class="empty">No trades added for this month yet.</td></tr></tbody></table></div>
+</section>
+<div class="footer">TradeLog · Data stays in this browser using localStorage · Back up your data regularly</div>
+</main>
+<script>
+const $=id=>document.getElementById(id), KEY='tradelog_monthly_v1';
+let db=JSON.parse(localStorage.getItem(KEY)||'{"settings":{},"trades":[]}');
+const today=new Date(), monthNow=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0');
+$('month').value=monthNow;$('date').value=today.toISOString().slice(0,10);
+function saveDB(){localStorage.setItem(KEY,JSON.stringify(db))}
+function settings(){return db.settings[$('month').value]||{starting:10000,note:''}}
+function monthTrades(){return db.trades.filter(t=>t.date.slice(0,7)===$('month').value).sort((a,b)=>a.date.localeCompare(b.date)||a.created-b.created)}
+function money(n){return '₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function pnl(t){let g=(t.side==='LONG'?(t.exit-t.entry):(t.entry-t.exit))*t.qty;return {gross:g,net:g-t.charges}}
+function paintValue(el,val){$(el).textContent=val;$(el).classList.toggle('positive',val>0);$(el).classList.toggle('negative',val<0)}
+function render(){
+ let s=settings(), ts=monthTrades(), vals=ts.map(t=>({...t,...pnl(t)})), net=vals.reduce((a,t)=>a+t.net,0),gp=vals.filter(t=>t.net>0).reduce((a,t)=>a+t.net,0),gl=Math.abs(vals.filter(t=>t.net<0).reduce((a,t)=>a+t.net,0)),wins=vals.filter(t=>t.net>0).length,loss=vals.filter(t=>t.net<0).length,be=vals.length-wins-loss,charges=ts.reduce((a,t)=>a+t.charges,0),start=Number(s.starting)||0,current=start+net;
+ $('starting').value=s.starting;$('monthNote').value=s.note||'';
+ $('heroStart').textContent=money(start);$('heroCurrent').textContent=money(current);$('heroNet').textContent=money(net);paintValue('heroNet',net);
+ $('mTrades').textContent=ts.length;$('mWinRate').textContent=(ts.length?wins/ts.length*100:0).toFixed(2)+'%';$('mWL').textContent=wins+' / '+loss;$('mPF').textContent=gl? (gp/gl).toFixed(2):(gp?'∞':'—');
+ paintValue('mGP',gp);paintValue('mGL',-gl);$('mCharges').textContent=money(charges);paintValue('mAvg',ts.length?net/ts.length:0);paintValue('mBest',vals.length?Math.max(0,...vals.map(t=>t.net)):0);paintValue('mWorst',vals.length?Math.min(0,...vals.map(t=>t.net)):0);$('mReturn').textContent=(start?net/start*100:0).toFixed(2)+'%';paintValue('mReturn',net);$('mBE').textContent=be;
+ $('tradeCount').textContent=ts.length+' records';
+ $('tradeRows').innerHTML=vals.length?vals.slice().reverse().map(t=>`<tr><td>${t.date}</td><td>${esc(t.symbol)}</td><td>${t.side}</td><td>${t.entry}</td><td>${t.exit}</td><td>${t.qty}</td><td class="${t.gross>=0?'positive':'negative'}">${money(t.gross)}</td><td>${money(t.charges)}</td><td class="${t.net>=0?'positive':'negative'}"><b>${money(t.net)}</b></td><td><span class="tag ${t.net>0?'win':t.net<0?'loss':'be'}">${t.net>0?'WIN':t.net<0?'LOSS':'BREAKEVEN'}</span></td><td><button class="smallbtn" onclick="editTrade('${t.id}')">Edit</button> <button class="smallbtn danger" onclick="deleteTrade('${t.id}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="11" class="empty">No trades added for this month yet.</td></tr>';
+ $('summary').innerHTML=`<div>Starting capital: <b>${money(start)}</b></div><div>Current capital: <b class="${net>=0?'positive':'negative'}">${money(current)}</b></div><div>Net P/L: <b class="${net>=0?'positive':'negative'}">${money(net)}</b></div><div>Win rate: <b>${(ts.length?wins/ts.length*100:0).toFixed(2)}%</b></div><div>Average win: <b class="positive">${money(wins?gp/wins:0)}</b></div><div>Average loss: <b class="negative">${money(loss?-gl/loss:0)}</b></div>`;
+ drawCharts(vals,start);
+}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('saveSettings').onclick=()=>{db.settings[$('month').value]={starting:Math.max(0,Number($('starting').value)||0),note:$('monthNote').value};saveDB();render()};
+$('month').onchange=render;
+$('tradeForm').onsubmit=e=>{e.preventDefault();let t={id:$('editId').value||String(Date.now()+Math.random()),created:Date.now(),date:$('date').value,symbol:$('symbol').value.trim().toUpperCase(),side:$('side').value,setup:$('setup').value,entry:Number($('entry').value),exit:Number($('exit').value),qty:Number($('qty').value),charges:Number($('charges').value)||0,notes:$('notes').value};if(!t.symbol||!t.date||t.entry<=0||t.exit<=0||t.qty<=0||t.charges<0){alert('Please enter valid trade details.');return}let i=db.trades.findIndex(x=>x.id===t.id);if(i>=0)db.trades[i]=t;else db.trades.push(t);db.settings[$('month').value]=settings();saveDB();resetForm();render()};
+function resetForm(){$('tradeForm').reset();$('editId').value='';$('date').value=today.toISOString().slice(0,10);$('charges').value=0;$('formTitle').textContent='Add a trade';$('submitTrade').textContent='Add trade';$('cancelEdit').hidden=true}
+window.editTrade=id=>{let t=db.trades.find(x=>x.id===id);if(!t)return;$('month').value=t.date.slice(0,7);render();['date','symbol','side','setup','entry','exit','qty','charges','notes'].forEach(k=>$(k).value=t[k]??'');$('editId').value=id;$('formTitle').textContent='Edit trade';$('submitTrade').textContent='Update trade';$('cancelEdit').hidden=false;window.scrollTo({top:0,behavior:'smooth'})};
+window.deleteTrade=id=>{if(confirm('Delete this trade record?')){db.trades=db.trades.filter(t=>t.id!==id);saveDB();render()}};
+$('cancelEdit').onclick=resetForm;
+$('exportBtn').onclick=()=>{let rows=[['Date','Symbol','Side','Setup','Entry','Exit','Quantity','Gross P/L','Charges','Net P/L','Notes'],...monthTrades().map(t=>{let p=pnl(t);return [t.date,t.symbol,t.side,t.setup,t.entry,t.exit,t.qty,p.gross,t.charges,p.net,t.notes]})];download('\ufeff'+rows.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\n'),`tradelog-${$('month').value}.csv`,'text/csv')};
+$('backupBtn').onclick=()=>download(JSON.stringify(db,null,2),'tradelog-backup.json','application/json');
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!d||!Array.isArray(d.trades)||!d.settings)throw Error();if(confirm('Restore backup? This replaces the data currently saved in this browser.')){db=d;saveDB();render();alert('Backup restored.')}}catch(err){alert('Invalid backup file.')}e.target.value=''};
+function download(data,name,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+function canvasSetup(id){let c=$(id),dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*dpr;c.height=h*dpr;let x=c.getContext('2d');x.scale(dpr,dpr);return {x,w,h}}
+function drawCharts(vals,start){drawLine(vals,start);drawPie(vals);drawBars(vals)}
+function drawLine(vals,start){let {x,w,h}=canvasSetup('capitalChart');x.clearRect(0,0,w,h);let points=[start],sum=start;vals.forEach(t=>{sum+=t.net;points.push(sum)});let min=Math.min(...points,0),max=Math.max(...points,1);if(max===min)max=min+1;let pad=30; x.strokeStyle='#2b3b52';x.lineWidth=1;for(let i=0;i<4;i++){let y=pad+(h-2*pad)*i/3;x.beginPath();x.moveTo(35,y);x.lineTo(w-10,y);x.stroke()}x.fillStyle='#91a2ba';x.font='10px Arial';x.fillText(money(max),3,12);x.fillText(money(min),3,h-5);if(points.length<2){x.fillText('Add trades to see capital growth',45,h/2);return}x.beginPath();points.forEach((v,i)=>{let px=35+(w-50)*i/(points.length-1),py=h-pad-(v-min)/(max-min)*(h-2*pad);i?x.lineTo(px,py):x.moveTo(px,py)});x.strokeStyle='#60a5fa';x.lineWidth=2.5;x.stroke();points.forEach((v,i)=>{let px=35+(w-50)*i/(points.length-1),py=h-pad-(v-min)/(max-min)*(h-2*pad);x.beginPath();x.arc(px,py,3,0,Math.PI*2);x.fillStyle='#60a5fa';x.fill()})}
+function drawPie(vals){let {x,w,h}=canvasSetup('resultChart');x.clearRect(0,0,w,h);let counts=[vals.filter(t=>t.net>0).length,vals.filter(t=>t.net<0).length,vals.filter(t=>t.net===0).length],colors=['#22c55e','#ef4444','#fbbf24'],total=counts.reduce((a,b)=>a+b,0);if(!total){x.fillStyle='#91a2ba';x.font='13px Arial';x.fillText('No trades yet',w/2-35,h/2);return}let cx=w/2,cy=h/2,r=Math.min(h*.36,w*.22),a=-Math.PI/2;counts.forEach((n,i)=>{if(!n)return;let b=a+n/total*Math.PI*2;x.beginPath();x.moveTo(cx,cy);x.arc(cx,cy,r,a,b);x.closePath();x.fillStyle=colors[i];x.fill();a=b});x.font='12px Arial';x.textAlign='left';['Wins','Losses','Breakeven'].forEach((s,i)=>{x.fillStyle=colors[i];x.fillRect(12,12+i*22,10,10);x.fillStyle='#dbe6f3';x.fillText(`${s}: ${counts[i]}`,28,21+i*22)})}
+function drawBars(vals){let {x,w,h}=canvasSetup('pnlChart');x.clearRect(0,0,w,h);if(!vals.length){x.fillStyle='#91a2ba';x.font='13px Arial';x.fillText('Add trades to see P/L',w/2-65,h/2);return}let max=Math.max(1,...vals.map(t=>Math.abs(t.net))),mid=h/2;x.strokeStyle='#51627a';x.beginPath();x.moveTo(5,mid);x.lineTo(w-5,mid);x.stroke();let slot=(w-20)/vals.length,bw=Math.max(3,Math.min(22,slot*.62));vals.forEach((t,i)=>{let bh=Math.abs(t.net)/max*(h*.39),xx=10+i*slot+(slot-bw)/2,yy=t.net>=0?mid-bh:mid;x.fillStyle=t.net>=0?'#22c55e':'#ef4444';x.fillRect(xx,yy,bw,Math.max(2,bh))})}
+window.onresize=()=>render();render();
+</script></body></html>
